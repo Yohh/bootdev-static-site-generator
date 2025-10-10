@@ -3,7 +3,13 @@ from enum import Enum
 from htmlnode import HtmlNode, LeafNode, ParentNode
 from textnode import TextNode, TextType
 
-def text_node_to_html_node(text_node) -> HtmlNode:
+
+def text_node_to_html_node(text_node: TextNode) -> HtmlNode:
+    """
+    Convert a TextNode to an HtmlNode.
+    param text_node: TextNode
+    return: HtmlNode
+    """
     if text_node.text_type == TextType.TEXT:
         return LeafNode(None, text_node.text)
     elif text_node.text_type == TextType.BOLD:
@@ -23,7 +29,24 @@ def text_node_to_html_node(text_node) -> HtmlNode:
     else:
         raise ValueError(f"Unknown TextType: {text_node.text_type}")
 
-def split_nodes_delimiter(old_nodes, delimiter, text_type) -> list[TextNode]:
+
+def split_nodes_delimiter(
+    old_nodes: list[TextNode], delimiter: str, text_type: TextType
+) -> list[TextNode]:
+    """
+    Split TextNodes in old_nodes by the given delimiter and wrap the delimited text in a new TextNode of the specified text_type.
+    For example, splitting by "**" with text_type=TextType.BOLD will convert:
+    [TextNode("Here is some **bold** text.", TextType.TEXT)]
+    to:
+    [TextNode("Here is some ", TextType.TEXT),
+     TextNode("bold", TextType.BOLD),
+     TextNode(" text.", TextType.TEXT)]
+    If there are unmatched delimiters, a ValueError is raised.
+    param old_nodes: list of TextNode
+    param delimiter: str, the delimiter to split by (e.g., "`", "**", "_")
+    param text_type: TextType, the type to assign to the delimited text
+    return: list of TextNode
+    """
     new_nodes = []
     for old_node in old_nodes:
         # Only process TEXT nodes
@@ -36,7 +59,9 @@ def split_nodes_delimiter(old_nodes, delimiter, text_type) -> list[TextNode]:
             continue
         # There should be an odd number of parts (text, delimiter, text, ...)
         if len(parts) % 2 == 0:
-            raise ValueError(f"Unmatched delimiter '{delimiter}' in text: {old_node.text}")
+            raise ValueError(
+                f"Unmatched delimiter '{delimiter}' in text: {old_node.text}"
+            )
         # Create new nodes alternating between TEXT and the specified text_type
         for i, part in enumerate(parts):
             if i % 2 == 0:
@@ -46,19 +71,44 @@ def split_nodes_delimiter(old_nodes, delimiter, text_type) -> list[TextNode]:
                 new_nodes.append(TextNode(part, text_type))
     return new_nodes
 
-def extract_markdown_images(text) -> list[tuple[str, str]]:
+
+def extract_markdown_images(text: str) -> list[tuple[str, str]]:
+    """
+    Extract markdown image syntax from text.
+    Returns a list of tuples (alt_text, url).
+    Example: "![alt text](image_url)" -> [("alt text", "image_url")]
+    """
     pattern = r"!\[([^\]]*)\]\(([^)]+)\)"
     matches = re.findall(pattern, text)
     result = [(alt, url) for alt, url in matches]
     return result
 
-def extract_markdown_links(text) -> list[tuple[str, str]]:
+
+def extract_markdown_links(text: str) -> list[tuple[str, str]]:
+    """
+    Extract markdown link syntax from text.
+    Returns a list of tuples (link_text, url).
+    Example: "[link text](url)" -> [("link text", "url")]
+    """
     pattern = r"\[([^\]]+)\]\(([^)]+)\)"
     matches = re.findall(pattern, text)
     result = [(text, url) for text, url in matches]
     return result
 
-def split_nodes_image(old_nodes) -> list[TextNode]:
+
+def split_nodes_image(old_nodes: list[TextNode]) -> list[TextNode]:
+    """
+    Split TextNodes in old_nodes by markdown image syntax and convert them to IMAGE TextNodes.
+    For example, converting:
+    [TextNode("Here is an image ![alt text](image_url) in the text.", TextType.TEXT)]
+    to:
+    [TextNode("Here is an image ", TextType.TEXT),
+     TextNode("alt text", TextType.IMAGE, "image_url"),
+     TextNode(" in the text.", TextType.TEXT)]
+    If there are no images, the original nodes are returned.
+    param old_nodes: list of TextNode
+    return: list of TextNode
+    """
     new_nodes = []
     for old_node in old_nodes:
         # Only process TEXT nodes
@@ -88,7 +138,20 @@ def split_nodes_image(old_nodes) -> list[TextNode]:
             new_nodes.append(TextNode(text_part, TextType.TEXT))
     return new_nodes
 
-def split_nodes_link(old_nodes) -> list[TextNode]:
+
+def split_nodes_link(old_nodes: list[TextNode]) -> list[TextNode]:
+    """
+    Split TextNodes in old_nodes by markdown link syntax and convert them to LINK TextNodes.
+    For example, converting:
+    [TextNode("Here is a link [link text](url) in the text.", TextType.TEXT)]
+    to:
+    [TextNode("Here is a link ", TextType.TEXT),
+     TextNode("link text", TextType.LINK, "url"),
+     TextNode(" in the text.", TextType.TEXT)]
+    If there are no links, the original nodes are returned.
+    param old_nodes: list of TextNode
+    return: list of TextNode
+    """
     new_nodes = []
     for old_node in old_nodes:
         if old_node.text_type != TextType.TEXT:
@@ -111,7 +174,14 @@ def split_nodes_link(old_nodes) -> list[TextNode]:
             new_nodes.append(TextNode(text_part, TextType.TEXT))
     return new_nodes
 
-def text_to_textnodes(text) -> list[TextNode]:
+
+def text_to_textnodes(text: str) -> list[TextNode]:
+    """
+    Convert a plain text string to a list of TextNodes, handling markdown syntax for images, links, code, bold, and italic.
+    The order of processing is important to correctly handle nested or overlapping markdown syntax.
+    param text: str
+    return: list of TextNode
+    """
     nodes = [TextNode(text, TextType.TEXT)]
     nodes = split_nodes_image(nodes)
     nodes = split_nodes_link(nodes)
@@ -120,10 +190,19 @@ def text_to_textnodes(text) -> list[TextNode]:
     nodes = split_nodes_delimiter(nodes, "_", TextType.ITALIC)
     return nodes
 
-def markdown_to_blocks(markdown) -> list[str]:
-    raw_blocks = re.split(r'\n\s*\n', markdown.strip())
+
+def markdown_to_blocks(markdown: str) -> list[str]:
+    """
+    Split markdown text into blocks separated by one or more blank lines.
+    Leading and trailing whitespace is stripped from each block.
+    Empty blocks are ignored.
+    param markdown: str
+    return: list of str
+    """
+    raw_blocks = re.split(r"\n\s*\n", markdown.strip())
     blocks = [block.strip() for block in raw_blocks if block.strip()]
     return blocks
+
 
 class BlockType(Enum):
     PARAGRAPH = "paragraph"
@@ -133,7 +212,13 @@ class BlockType(Enum):
     UNORDERED_LIST = "unordered_list"
     ORDERED_LIST = "ordered_list"
 
-def block_to_block_type(block) -> BlockType:
+
+def block_to_block_type(block: str) -> BlockType:
+    """
+    Determine the BlockType of a markdown block.
+    param block: str
+    return: BlockType
+    """
     if block.startswith("#"):
         if re.match(r"^#{1,6}\s+", block):
             return BlockType.HEADING
@@ -143,6 +228,7 @@ def block_to_block_type(block) -> BlockType:
         return BlockType.CODE
     elif block.startswith(">"):
         return BlockType.QUOTE
+    # for unordered lists, match lines starting with -, *, or +
     elif re.match(r"^\s*[-*+]\s+", block):
         return BlockType.UNORDERED_LIST
     elif re.match(r"^\s*\d+\.\s+", block):
@@ -150,7 +236,14 @@ def block_to_block_type(block) -> BlockType:
     else:
         return BlockType.PARAGRAPH
 
-def markdown_to_html_node(markdown) -> HtmlNode:
+
+def markdown_to_html_node(markdown: str) -> HtmlNode:
+    """
+    Convert markdown text to an HtmlNode tree.
+    Supports paragraphs, headings, code blocks, blockquotes, unordered lists, and ordered lists.
+    param markdown: str
+    return: HtmlNode
+    """
     # split markdown into blocks
     blocks = markdown_to_blocks(markdown)
     # loop over each block
@@ -161,7 +254,7 @@ def markdown_to_html_node(markdown) -> HtmlNode:
         # convert block to html node(s)
         if block_type == BlockType.PARAGRAPH:
             # paragraphs can have multiple lines, join them with \n
-            block = block.replace('\n', ' ')
+            block = block.replace("\n", " ")
             text_nodes = text_to_textnodes(block)
             html_children = [text_node_to_html_node(tn) for tn in text_nodes]
             paragraph_node = ParentNode("p", html_children)
@@ -176,10 +269,9 @@ def markdown_to_html_node(markdown) -> HtmlNode:
                 heading_node = ParentNode(f"h{level}", html_children)
                 html_nodes.append(heading_node)
         elif block_type == BlockType.CODE:
-            code_content = block[3:-3].strip('\n')
-            # add a \n at the end of code block if not present
-            if not code_content.endswith('\n'):
-                code_content += '\n'
+            code_content = block[3:-3].strip("\n")
+            if not code_content.endswith("\n"):
+                code_content += "\n"
             code_node = LeafNode("code", code_content)
             pre_node = ParentNode("pre", [code_node])
             html_nodes.append(pre_node)
@@ -211,5 +303,3 @@ def markdown_to_html_node(markdown) -> HtmlNode:
             html_nodes.append(ol_node)
     # wrap all blocks in a div
     return ParentNode("div", html_nodes)
-
-

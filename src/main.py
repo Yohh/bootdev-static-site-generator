@@ -1,8 +1,15 @@
-from textnode import TextNode, TextType
-
 import os, shutil
 
-def copy_folder_to_another_folder(source, target) -> None:
+def copy_folder_to_another_folder(source: str, target: str) -> None:
+    '''
+    Copy all files from source folder to target folder. If target folder does not exist, it will be created.
+    If target folder exists, all files in it will be deleted before copying.
+    1. Check if source folder exists and is a folder
+    2. Check if target folder exists, if not create it
+    3. If target folder exists, delete all files in it
+    4. Copy all files from source to target
+    5. Log the path being copied
+    '''
     if not os.path.exists(source):
         raise ValueError(f"Source folder '{source}' does not exist")
     if not os.path.isdir(source):
