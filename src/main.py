@@ -1,9 +1,41 @@
 from textnode import TextNode, TextType
 
+import os, shutil
+
+def copy_folder_to_another_folder(source, target) -> None:
+    if not os.path.exists(source):
+        raise ValueError(f"Source folder '{source}' does not exist")
+    if not os.path.isdir(source):
+        raise ValueError(f"Source '{source}' is not a folder")
+    if not os.path.exists(target):
+        os.makedirs(target)
+    if not os.path.isdir(target):
+        raise ValueError(f"Target '{target}' is not a folder")
+    # delete all files in target folder
+    for filename in os.listdir(target):
+        file_path = os.path.join(target, filename)
+        try:
+            if os.path.isfile(file_path) or os.path.islink(file_path):
+                os.unlink(file_path)
+            elif os.path.isdir(file_path):
+                shutil.rmtree(file_path)
+        except Exception as e:
+            print(f"Failed to delete {file_path}. Reason: {e}")
+    # copy all files from source to target
+    for item in os.listdir(source):
+        # log the path being copied
+        print(f"Copying {item} from {source} to {target}")
+        s = os.path.join(source, item)
+        d = os.path.join(target, item)
+        if os.path.isdir(s):
+            copy_folder_to_another_folder(s, d)
+        else:
+            shutil.copy(s, d)
 
 def main():
-    print(TextNode("bla", TextType.TEXT, "rerebla"))
-
+    source = "./static"
+    target = "./public"
+    copy_folder_to_another_folder(source, target)
 
 
 main()
