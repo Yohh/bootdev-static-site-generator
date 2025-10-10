@@ -17,7 +17,9 @@ requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
 
 [tool.pylint.messages_control]
-disable = ["missing-module-docstring"]
-disable = ["missing-class-docstring"]
-disable = ["missing-function-or-method-docstring"]
+disable = [
+  "missing-module-docstring",
+  "missing-class-docstring",
+  "missing-function-or-method-docstring"
+]
 
