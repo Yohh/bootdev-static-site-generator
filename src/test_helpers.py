@@ -13,6 +13,7 @@ from helpers import (
     block_to_block_type,
     BlockType,
     markdown_to_html_node,
+    extract_title,
 )
 
 
@@ -305,6 +306,18 @@ the **same** even with inline stuff
             html,
             "<div><pre><code>This is text that _should_ remain\nthe **same** even with inline stuff\n</code></pre></div>",
         )
+
+
+class TestExtractTitle(unittest.TestCase):
+    def test_extract_title_with_heading(self):
+        md = "# This is the Title"
+        title = extract_title(md)
+        self.assertEqual(title, "This is the Title")
+
+    def test_extract_title_without_heading(self):
+        md = "This is just some text without a heading."
+        with self.assertRaises(ValueError):
+            extract_title(md)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-import re
+import re, os
 from enum import Enum
 from htmlnode import HtmlNode, LeafNode, ParentNode
 from textnode import TextNode, TextType
@@ -25,7 +25,9 @@ def text_node_to_html_node(text_node: TextNode) -> HtmlNode:
     elif text_node.text_type == TextType.IMAGE:
         if not text_node.url:
             raise ValueError("Image TextNode must have a URL")
-        return LeafNode("img", None, {"src": text_node.url, "alt": text_node.text})
+        return LeafNode(
+            "img", text_node.text, {"src": text_node.url, "alt": text_node.text}
+        )
     else:
         raise ValueError(f"Unknown TextType: {text_node.text_type}")
 
@@ -303,3 +305,58 @@ def markdown_to_html_node(markdown: str) -> HtmlNode:
             html_nodes.append(ol_node)
     # wrap all blocks in a div
     return ParentNode("div", html_nodes)
+
+
+def extract_title(markdown) -> str:
+    """
+    Extract the title from markdown text.
+    The title is defined as the first level 1 heading (# Heading).
+    If the markdown does not starts with a level 1 heading, raise a ValueError.
+    param markdown: str
+    return: str
+    """
+    blocks = markdown_to_blocks(markdown)
+    if not blocks:
+        raise ValueError("Markdown is empty")
+    first_block = blocks[0]
+    if block_to_block_type(first_block) != BlockType.HEADING:
+        raise ValueError("Markdown does not start with a heading")
+    match = re.match(r"^#\s+(.*)", first_block)
+    if not match:
+        raise ValueError("First heading is not level 1")
+    title = match.group(1).strip()
+    print(f"Extracted title: {title}")
+    return title
+
+
+def generate_page(from_path: str, template_path: str, dest_path: str) -> None:
+    """
+    Generate an HTML page from a markdown file using a template.
+    param from_path: str, path to the markdown file
+    param template_path: str, path to the HTML template file
+    param dest_path: str, path to save the generated HTML file
+    """
+    print(f"Generating page from {from_path} to {dest_path} using {template_path}")
+    with open(from_path, "r", encoding="utf-8") as f:
+        markdown = f.read()
+    with open(template_path, "r", encoding="utf-8") as f:
+        template = f.read()
+    # convert markdown to html node
+    html_node = markdown_to_html_node(markdown)
+    # convert html node to html string
+    html_content = html_node.to_html()
+    print(f"Generated HTML content:\n{html_content}")
+    # extract title
+    title = extract_title(markdown)
+    print(f"Using title: {title}")
+    # create full html page by replacing {{title}} and {{content}} in template
+    html_page = template.replace("{{ Title }}", title).replace(
+        "{{ Content }}", html_content
+    )
+    print(f"Generated full HTML page:\n{html_page}")
+    # if path does not exist, create it
+    os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+    # write html page to dest_path
+    with open(dest_path, "w", encoding="utf-8") as f:
+        f.write(html_page)
+    print(f"Saved generated page to {dest_path}")
