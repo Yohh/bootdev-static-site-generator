@@ -2,5 +2,3 @@
 .direnv
 
 __pycache__/
-
-public/

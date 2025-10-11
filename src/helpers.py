@@ -1,4 +1,4 @@
-import re, os
+import re
 from enum import Enum
 from htmlnode import HtmlNode, LeafNode, ParentNode
 from textnode import TextNode, TextType
@@ -327,36 +327,3 @@ def extract_title(markdown) -> str:
     title = match.group(1).strip()
     print(f"Extracted title: {title}")
     return title
-
-
-def generate_page(from_path: str, template_path: str, dest_path: str) -> None:
-    """
-    Generate an HTML page from a markdown file using a template.
-    param from_path: str, path to the markdown file
-    param template_path: str, path to the HTML template file
-    param dest_path: str, path to save the generated HTML file
-    """
-    print(f"Generating page from {from_path} to {dest_path} using {template_path}")
-    with open(from_path, "r", encoding="utf-8") as f:
-        markdown = f.read()
-    with open(template_path, "r", encoding="utf-8") as f:
-        template = f.read()
-    # convert markdown to html node
-    html_node = markdown_to_html_node(markdown)
-    # convert html node to html string
-    html_content = html_node.to_html()
-    print(f"Generated HTML content:\n{html_content}")
-    # extract title
-    title = extract_title(markdown)
-    print(f"Using title: {title}")
-    # create full html page by replacing {{title}} and {{content}} in template
-    html_page = template.replace("{{ Title }}", title).replace(
-        "{{ Content }}", html_content
-    )
-    print(f"Generated full HTML page:\n{html_page}")
-    # if path does not exist, create it
-    os.makedirs(os.path.dirname(dest_path), exist_ok=True)
-    # write html page to dest_path
-    with open(dest_path, "w", encoding="utf-8") as f:
-        f.write(html_page)
-    print(f"Saved generated page to {dest_path}")
